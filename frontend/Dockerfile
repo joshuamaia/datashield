@@ -7,7 +7,7 @@ COPY public ./public
 COPY src ./src
 RUN npm run build
 
-FROM nginx:1.30.9-alpine
+FROM nginx:1.31.0-alpine
 # Fixes published after the base image. The layer is cached: build with --no-cache to look for newer ones.
 RUN --mount=type=secret,id=extra_ca if [ -s /run/secrets/extra_ca ]; then export SSL_CERT_FILE=/run/secrets/extra_ca; fi; apk upgrade --no-cache
 COPY nginx.conf /etc/nginx/nginx.conf
