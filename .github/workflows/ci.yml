@@ -17,7 +17,7 @@ jobs:
     defaults: { run: { working-directory: backend } }
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: "25", cache: maven }
       - name: Build, unit and integration tests (Testcontainers), coverage rule
         run: bash mvnw -B verify
