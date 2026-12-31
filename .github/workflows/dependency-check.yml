@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: "25", cache: maven }
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with: { path: ~/.m2/repository/org/owasp/dependency-check-data, key: "nvd-${{ github.run_id }}", restore-keys: nvd- }
       - name: OWASP Dependency-Check
         working-directory: backend
