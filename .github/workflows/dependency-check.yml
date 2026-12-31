@@ -21,6 +21,6 @@ jobs:
         working-directory: backend
         env: { NVD_API_KEY: "${{ secrets.NVD_API_KEY }}" }
         run: bash mvnw -B -Psecurity dependency-check:check
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: dependency-check, path: backend/target/dependency-check-report.*, retention-days: 30 }
