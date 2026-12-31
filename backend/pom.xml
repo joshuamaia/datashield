@@ -21,11 +21,11 @@
   <properties>
     <java.version>25</java.version>
     <springdoc.version>3.3.1</springdoc.version>
-    <mapstruct.version>1.6.3</mapstruct.version>
-    <poi.version>5.5.1</poi.version>
+    <mapstruct.version>1.7.0</mapstruct.version>
+    <poi.version>6.0.1</poi.version>
     <commons-csv.version>1.14.1</commons-csv.version>
-    <openpdf.version>3.0.8</openpdf.version>
-    <re2j.version>1.8</re2j.version>
+    <openpdf.version>4.0.1</openpdf.version>
+    <re2j.version>1.9</re2j.version>
     <bouncycastle.version>1.87</bouncycastle.version>
     <archunit.version>1.5.1</archunit.version>
     <jacoco.version>0.8.16</jacoco.version>
