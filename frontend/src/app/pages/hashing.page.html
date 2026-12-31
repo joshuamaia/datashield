@@ -1,0 +1,68 @@
+<app-page [heading]="t('hashing.title')" [subtitle]="t('hashing.subtitle')">
+  <form class="card stack" [formGroup]="text" (ngSubmit)="generate()">
+    <h2>{{ t('hashing.text') }}</h2>
+    <div class="field"><label for="plain-content">{{ t('crypto.content') }}</label><textarea pTextarea id="plain-content" class="editor" rows="3" formControlName="content" maxlength="50000" spellcheck="false"></textarea></div>
+    <div class="form">
+      <app-enum kind="Hash" [values]="hashes" [label]="t('crypto.algorithm')" formControlName="algorithm" />
+      <div class="field"><label for="secret">{{ t('hashing.secret') }}</label><input pInputText id="secret" type="password" formControlName="secret" autocomplete="off"><span class="hint">{{ t('hashing.secretText') }}</span>@if (text.controls.secret.touched && text.controls.secret.invalid) { <span class="invalid">{{ t('hashing.secretShort') }}</span> }</div>
+    </div>
+    <div class="row"><button pButton type="submit" [loading]="hash.loading()"><i class="pi pi-hashtag" aria-hidden="true"></i>{{ t('hashing.generate') }}</button></div>
+    @if (hash.value(); as h) { <div aria-live="polite" class="stack-sm"><pre class="output">{{ h.hash }}</pre><div class="row small muted"><span>{{ h.algorithm }} · {{ t('crypto.bits', { bits: h.bits }) }} · {{ i18n.nanos(h.elapsedNanos) }}</span><app-copy [value]="h.hash" /></div></div> }
+    <div class="row end"><div class="field grow"><label for="expected">{{ t('hashing.expected') }}</label><input pInputText id="expected" class="mono" formControlName="expected" maxlength="128" autocomplete="off" spellcheck="false"></div><button pButton type="button" [outlined]="true" [disabled]="!text.controls.expected.value.trim()" (click)="compare()">{{ t('hashing.compare') }}</button></div>
+    @if (comparison.value(); as c) { <span role="status" class="tag verdict" [class]="c.matches ? 'ok' : 'bad'"><i class="pi" [class]="c.matches ? 'pi-check' : 'pi-times'" aria-hidden="true"></i>{{ t(c.matches ? 'hashing.same' : 'hashing.different') }}</span> }
+  </form>
+
+  <div class="grid-2">
+    <section class="card stack" [formGroup]="file">
+      <h2>{{ t('hashing.file') }}</h2><p class="muted small">{{ t('hashing.fileText') }}</p>
+      <app-enum kind="Hash" [values]="hashes" [label]="t('crypto.algorithm')" formControlName="algorithm" />
+      <div class="field"><label for="file-expected">{{ t('hashing.expectedOptional') }}</label><input pInputText id="file-expected" class="mono" formControlName="expected" maxlength="130" autocomplete="off" spellcheck="false">@if (file.controls.expected.invalid) { <span class="invalid">{{ t('hashing.hexOnly') }}</span> }</div>
+      <app-drop (chosen)="hashFile($event[0])" />
+      @if (fileHash.value(); as f) { <div class="stack-sm" aria-live="polite"><strong>{{ fileName() }}</strong><pre class="output">{{ f.hash.hash }}</pre>@if (f.matches !== null) { <span class="tag verdict" [class]="f.matches ? 'ok' : 'bad'"><i class="pi" [class]="f.matches ? 'pi-check' : 'pi-times'" aria-hidden="true"></i>{{ t(f.matches ? 'hashing.intact' : 'hashing.changed') }}</span> }</div> }
+    </section>
+    <form class="card stack" [formGroup]="pair" (ngSubmit)="compareInputs()">
+      <h2>{{ t('hashing.avalanche') }}</h2><p class="muted small">{{ t('hashing.avalancheText') }}</p>
+      <app-enum kind="Hash" [values]="hashes" [label]="t('crypto.algorithm')" formControlName="algorithm" />
+      <div class="field"><label for="first">{{ t('hashing.first') }}</label><input pInputText id="first" formControlName="first" spellcheck="false"></div>
+      <div class="field"><label for="second">{{ t('hashing.second') }}</label><input pInputText id="second" formControlName="second" spellcheck="false"></div>
+      <div class="row"><button pButton type="submit" [outlined]="true" [loading]="avalanche.loading()">{{ t('hashing.compare') }}</button></div>
+      @if (avalanche.value(); as a) { <div class="stack-sm" aria-live="polite"><p><strong>{{ t('hashing.bitsChanged', { different: a.differentBits, total: a.totalBits, percent: i18n.number(a.percentage, 1) }) }}</strong></p><div class="bits" aria-hidden="true">@for (bit of bits(); track $index) { <i [class.on]="bit"></i> }</div></div> }
+    </form>
+  </div>
+
+  <form class="card stack" [formGroup]="password" (ngSubmit)="hashPassword()">
+    <h2>{{ t('hashing.password') }}</h2><p class="muted">{{ t('hashing.passwordText') }}</p>
+    <div class="form">
+      <app-enum kind="PasswordScheme" [values]="['ARGON2ID', 'BCRYPT']" [label]="t('crypto.algorithm')" formControlName="scheme" />
+      <div class="field"><label for="password">{{ t('hashing.testPassword') }}</label><input pInputText id="password" type="password" formControlName="password" maxlength="72" autocomplete="off"><span class="hint">{{ t('hashing.notYours') }}</span>@if (password.controls.password.touched && password.controls.password.invalid) { <span class="invalid">{{ t('common.required') }}</span> }</div>
+    </div>
+    <div class="row"><button pButton type="submit" [loading]="passwordHash.loading()">{{ t('hashing.generate') }}</button></div>
+    @if (passwordHash.value(); as p) { <div class="stack-sm" aria-live="polite"><pre class="output">{{ p.first }}
+{{ p.second }}</pre><p class="small muted">{{ t('hashing.salt', { time: i18n.nanos(p.elapsedNanos) }) }}</p></div> }
+    <div class="row end"><div class="field grow"><label for="hash">{{ t('hashing.storedHash') }}</label><input pInputText id="hash" class="mono" formControlName="hash" maxlength="300" autocomplete="off" spellcheck="false"></div><button pButton type="button" [outlined]="true" [disabled]="!password.controls.hash.value || !password.controls.password.value" [loading]="passwordCheck.loading()" (click)="checkPassword()">{{ t('hashing.verify') }}</button></div>
+    @if (passwordCheck.value(); as c) { <span role="status" class="tag verdict" [class]="c.matches ? 'ok' : 'bad'"><i class="pi" [class]="c.matches ? 'pi-check' : 'pi-times'" aria-hidden="true"></i>{{ t(c.matches ? 'hashing.passwordOk' : 'hashing.passwordBad') }}</span> }
+  </form>
+
+  <div class="grid-2">
+    <form class="card stack" [formGroup]="cpf" (ngSubmit)="runAttack()">
+      <h2>{{ t('hashing.lowEntropy') }}</h2><p class="muted small">{{ t('hashing.lowEntropyText') }}</p>
+      <div class="field"><label for="cpf">{{ t('hashing.syntheticCpf') }}</label><input pInputText id="cpf" formControlName="cpf" maxlength="14" autocomplete="off"></div>
+      <div class="row"><button pButton type="submit" severity="danger" [outlined]="true" [loading]="attack.loading()">{{ t('hashing.attack') }}</button></div>
+      @if (attack.value(); as a) { <app-note warn aria-live="polite">{{ t(a.recovered ? 'hashing.recovered' : 'hashing.notRecovered', { attempts: i18n.number(a.attempts), time: i18n.nanos(a.elapsedNanos), full: i18n.number(a.fullSpaceSeconds / 60, 1) }) }}</app-note> }
+    </form>
+    <section class="card stack">
+      <h2>{{ t('hashing.benchmark') }}</h2><p class="muted small">{{ t('hashing.benchmarkText') }}</p>
+      <div class="row"><button pButton type="button" [outlined]="true" [loading]="benchmark.loading()" (click)="runBenchmark()">{{ t('hashing.measure') }}</button></div>
+      @if (benchmark.value(); as all) { <div class="table-wrap"><table class="plain"><thead><tr><th scope="col">{{ t('crypto.algorithm') }}</th><th scope="col" class="num">{{ t('hashing.runs') }}</th><th scope="col" class="num">{{ t('hashing.average') }}</th></tr></thead><tbody>@for (b of all; track b.algorithm) { <tr><td>{{ b.algorithm }}</td><td class="num">{{ i18n.number(b.iterations) }}</td><td class="num">{{ i18n.nanos(b.averageMicros * 1000) }}</td></tr> }</tbody></table></div> }
+    </section>
+  </div>
+
+  <details class="card"><summary><strong>{{ t('hashing.obsolete') }}</strong></summary>
+    <form class="stack" style="margin-top: 1rem" [formGroup]="legacyText" (ngSubmit)="runLegacy()">
+      <app-note warn>{{ t('hashing.obsoleteText') }}</app-note>
+      <div class="field"><label for="legacy">{{ t('crypto.content') }}</label><input pInputText id="legacy" formControlName="content" maxlength="10000"></div>
+      <div class="row"><button pButton type="submit" severity="secondary" [outlined]="true">{{ t('hashing.demonstrate') }}</button></div>
+      @if (legacy.value(); as l) { @for (h of l.hashes; track h.algorithm) { <p><span class="tag bad"><i class="pi pi-ban" aria-hidden="true"></i>{{ h.algorithm }}</span> <code>{{ h.hash }}</code></p> }<p>{{ i18n.text(l.warning) }}</p> }
+    </form>
+  </details>
+</app-page>

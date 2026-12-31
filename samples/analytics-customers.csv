@@ -1,0 +1,25 @@
+codigo,nome,email,idade,cep,sexo,compras,segmento
+A001,Pessoa Exemplo 01,pessoa01@example.com,21,58013-007,M,8,Prata
+A002,Pessoa Exemplo 02,pessoa02@example.com,24,58016-014,M,13,Ouro
+A003,Pessoa Exemplo 03,pessoa03@example.com,27,58019-021,M,18,Bronze
+A004,Pessoa Exemplo 04,pessoa04@example.com,21,58022-028,F,6,Prata
+A005,Pessoa Exemplo 05,pessoa05@example.com,24,58025-035,F,11,Ouro
+A006,Pessoa Exemplo 06,pessoa06@example.com,27,58028-042,F,16,Bronze
+A007,Pessoa Exemplo 07,pessoa07@example.com,31,58031-049,M,4,Prata
+A008,Pessoa Exemplo 08,pessoa08@example.com,34,58034-056,M,9,Ouro
+A009,Pessoa Exemplo 09,pessoa09@example.com,37,58037-063,M,14,Bronze
+A010,Pessoa Exemplo 10,pessoa10@example.com,31,58040-070,F,19,Prata
+A011,Pessoa Exemplo 11,pessoa11@example.com,34,58043-077,F,7,Ouro
+A012,Pessoa Exemplo 12,pessoa12@example.com,37,58046-084,F,12,Bronze
+A013,Pessoa Exemplo 13,pessoa13@example.com,41,58049-091,M,17,Prata
+A014,Pessoa Exemplo 14,pessoa14@example.com,44,58052-098,M,5,Ouro
+A015,Pessoa Exemplo 15,pessoa15@example.com,47,58055-105,M,10,Bronze
+A016,Pessoa Exemplo 16,pessoa16@example.com,41,58058-112,F,15,Prata
+A017,Pessoa Exemplo 17,pessoa17@example.com,44,58061-119,F,3,Ouro
+A018,Pessoa Exemplo 18,pessoa18@example.com,47,58064-126,F,8,Bronze
+A019,Pessoa Exemplo 19,pessoa19@example.com,51,58067-133,M,13,Prata
+A020,Pessoa Exemplo 20,pessoa20@example.com,54,58070-140,M,18,Ouro
+A021,Pessoa Exemplo 21,pessoa21@example.com,57,58073-147,M,6,Bronze
+A022,Pessoa Exemplo 22,pessoa22@example.com,51,58076-154,F,11,Prata
+A023,Pessoa Exemplo 23,pessoa23@example.com,54,58079-161,F,16,Ouro
+A024,Pessoa Exemplo 24,pessoa24@example.com,57,58082-168,F,4,Bronze

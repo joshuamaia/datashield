@@ -1,0 +1,38 @@
+:host { display: grid; grid-template-columns: 15.5rem minmax(0, 1fr); min-height: 100vh; }
+:host(.collapsed) { grid-template-columns: 4.25rem minmax(0, 1fr); }
+aside { position: sticky; top: 0; height: 100vh; overflow-y: auto; background: var(--ds-side); color: var(--ds-side-text); padding: 1rem 0.75rem; scrollbar-width: thin; }
+.brand { display: flex; align-items: center; gap: 0.6rem; padding: 0.25rem 0.5rem 0.75rem; color: #fff; font-weight: 700; font-size: 1.15rem; text-decoration: none; }
+nav ul { list-style: none; padding: 0; }
+nav .label { padding: 0.9rem 0.6rem 0.3rem; font-size: 0.75rem; letter-spacing: 0.04em; color: #93a6bd; }
+nav a { display: flex; align-items: center; gap: 0.7rem; padding: 0.5rem 0.6rem; border-radius: 8px; color: inherit; text-decoration: none; font-size: 0.925rem; }
+nav a:hover { background: rgb(255 255 255 / 8%); }
+nav a.active { background: var(--ds-side-active); color: #fff; box-shadow: inset 3px 0 0 #5eead4; }
+aside :focus-visible { outline-color: #5eead4; }
+.body { min-width: 0; display: flex; flex-direction: column; }
+header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1.25rem; background: var(--ds-surface); border-bottom: 1px solid var(--ds-border); }
+.user { display: flex; flex-direction: column; line-height: 1.2; font-size: 0.9rem; text-align: right; }
+main { flex: 1; width: 100%; max-width: 90rem; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+main:focus { outline: none; }
+.skip { position: fixed; z-index: 50; top: 0.5rem; left: 0.5rem; padding: 0.5rem 1rem; background: var(--ds-surface); border-radius: 6px; transform: translateY(-200%); }
+.skip:focus { transform: none; }
+.menu, .backdrop { display: none; }
+
+@media (min-width: 901px) {
+  :host(.collapsed) {
+    .brand span, nav a span { display: none; }
+    nav .label { visibility: hidden; height: 0.75rem; padding: 0; overflow: hidden; }
+    nav a { justify-content: center; }
+  }
+}
+
+@media (max-width: 900px) {
+  :host, :host(.collapsed) { grid-template-columns: minmax(0, 1fr); }
+  .collapse { display: none; }
+  .menu { display: inline-flex; }
+  aside { position: fixed; z-index: 20; width: min(17rem, 85vw); visibility: hidden; transform: translateX(-100%); transition: transform 0.2s, visibility 0.2s; }
+  :host(.open) aside { visibility: visible; transform: none; }
+  :host(.open) .backdrop { display: block; position: fixed; inset: 0; z-index: 10; background: rgb(0 0 0 / 50%); }
+  header { padding: 0.5rem; }
+  main { padding: 1rem 0.75rem 2rem; }
+}
+@media (max-width: 480px) { .user { display: none; } }

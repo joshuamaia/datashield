@@ -1,0 +1,125 @@
+{
+  "aviso": "Dados sintéticos para demonstração",
+  "transacoes": [
+    {
+      "codigo": "T00001",
+      "titular": "Titular Exemplo 01",
+      "cartao": "5555 5555 5555 4444",
+      "chave_pix": "titular1@example.com",
+      "saldo": 2231.75,
+      "limite": 5500,
+      "canal": "app",
+      "ip_origem": "192.0.2.1"
+    },
+    {
+      "codigo": "T00002",
+      "titular": "Titular Exemplo 02",
+      "cartao": "3782 822463 10005",
+      "chave_pix": "000.000.302-60",
+      "saldo": 2963,
+      "limite": 6000,
+      "canal": "app",
+      "ip_origem": "192.0.2.2"
+    },
+    {
+      "codigo": "T00003",
+      "titular": "Titular Exemplo 03",
+      "cartao": "4012 8888 8888 1881",
+      "chave_pix": "titular3@example.com",
+      "saldo": 3694.25,
+      "limite": 6500,
+      "canal": "web",
+      "ip_origem": "192.0.2.3"
+    },
+    {
+      "codigo": "T00004",
+      "titular": "Titular Exemplo 04",
+      "cartao": "4111 1111 1111 1111",
+      "chave_pix": "000.000.304-22",
+      "saldo": 4425.5,
+      "limite": 7000,
+      "canal": "app",
+      "ip_origem": "192.0.2.4"
+    },
+    {
+      "codigo": "T00005",
+      "titular": "Titular Exemplo 05",
+      "cartao": "5555 5555 5555 4444",
+      "chave_pix": "titular5@example.com",
+      "saldo": 5156.75,
+      "limite": 7500,
+      "canal": "app",
+      "ip_origem": "192.0.2.5"
+    },
+    {
+      "codigo": "T00006",
+      "titular": "Titular Exemplo 06",
+      "cartao": "3782 822463 10005",
+      "chave_pix": "000.000.306-94",
+      "saldo": 5888,
+      "limite": 8000,
+      "canal": "web",
+      "ip_origem": "192.0.2.6"
+    },
+    {
+      "codigo": "T00007",
+      "titular": "Titular Exemplo 07",
+      "cartao": "4012 8888 8888 1881",
+      "chave_pix": "titular7@example.com",
+      "saldo": 6619.25,
+      "limite": 8500,
+      "canal": "app",
+      "ip_origem": "192.0.2.7"
+    },
+    {
+      "codigo": "T00008",
+      "titular": "Titular Exemplo 08",
+      "cartao": "4111 1111 1111 1111",
+      "chave_pix": "000.000.308-56",
+      "saldo": 7350.5,
+      "limite": 9000,
+      "canal": "app",
+      "ip_origem": "192.0.2.8"
+    },
+    {
+      "codigo": "T00009",
+      "titular": "Titular Exemplo 09",
+      "cartao": "5555 5555 5555 4444",
+      "chave_pix": "titular9@example.com",
+      "saldo": 8081.75,
+      "limite": 9500,
+      "canal": "web",
+      "ip_origem": "192.0.2.9"
+    },
+    {
+      "codigo": "T00010",
+      "titular": "Titular Exemplo 10",
+      "cartao": "3782 822463 10005",
+      "chave_pix": "000.000.310-70",
+      "saldo": 8813,
+      "limite": 10000,
+      "canal": "app",
+      "ip_origem": "192.0.2.10"
+    },
+    {
+      "codigo": "T00011",
+      "titular": "Titular Exemplo 11",
+      "cartao": "4012 8888 8888 1881",
+      "chave_pix": "titular11@example.com",
+      "saldo": 9544.25,
+      "limite": 10500,
+      "canal": "app",
+      "ip_origem": "192.0.2.11"
+    },
+    {
+      "codigo": "T00012",
+      "titular": "Titular Exemplo 12",
+      "cartao": "4111 1111 1111 1111",
+      "chave_pix": "000.000.312-32",
+      "saldo": 10275.5,
+      "limite": 11000,
+      "canal": "web",
+      "ip_origem": "192.0.2.12"
+    }
+  ]
+}

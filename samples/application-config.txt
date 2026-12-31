@@ -1,0 +1,18 @@
+# Fictitious configuration. Every credential below is synthetic and does not work anywhere.
+app.name=example-store
+app.environment=staging
+app.version=2.4.1
+server.port=8443
+server.host=192.0.2.10
+db.url=jdbc:postgresql://db.example.com:5432/store
+db.username=store_app
+db.password=Synthetic-Passw0rd-Example
+cache.uri=redis://default:synthetic-cache-pass@cache.example.com:6379
+aws.access.key=AKIAIOSFODNN7EXAMPLE
+payment.api_key=sk_test_EXAMPLE_NOT_A_REAL_KEY
+github.token=ghp_EXAMPLEnotARealToken000
+session.jwt=eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJzeW50aGV0aWMtdXNlciIsImlzcyI6Imh0dHBzOi8vZXhhbXBsZS5jb20iLCJleHAiOjF9.synthetic
+support.email=support@example.com
+docs.url=https://docs.example.com/setup
+feature.checkout=true
+mail.password=${MAIL_PASSWORD}

@@ -1,0 +1,98 @@
+spring:
+  application:
+    name: datashield-backend
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/datashield}
+    username: ${DB_APP_USER:datashield_app}
+    password: ${DB_APP_PASSWORD:dev-only-app}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:20}
+  flyway:
+    # Migrations run with the schema owner; the application role has no DDL and cannot change audit events.
+    user: ${DB_OWNER_USER:datashield}
+    password: ${DB_OWNER_PASSWORD:dev-only-owner}
+    placeholders:
+      appRole: ${DB_APP_USER:datashield_app}
+  jackson:
+    deserialization:
+      # Omitted numbers and booleans take their default; Bean Validation still checks the resulting value.
+      fail-on-null-for-primitives: false
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+      hibernate.jdbc.batch_size: 100
+      hibernate.order_inserts: true
+  servlet:
+    multipart:
+      max-file-size: ${MAX_FILE_SIZE:10MB}
+      max-request-size: ${MAX_REQUEST_SIZE:11MB}
+      file-size-threshold: 256KB
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OIDC_ISSUER:http://localhost:8180/realms/datashield}
+          jwk-set-uri: ${OIDC_JWKS_URI:http://localhost:8180/realms/datashield/protocol/openid-connect/certs}
+          audiences: datashield-api
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+  error:
+    include-message: never
+    include-stacktrace: never
+  tomcat:
+    max-swallow-size: 12MB
+
+management:
+  server:
+    port: ${MANAGEMENT_PORT:8081}
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+    tags:
+      application: datashield-backend
+
+logging:
+  structured:
+    format:
+      console: ${LOG_FORMAT:ecs}
+  level:
+    root: ${LOG_LEVEL:INFO}
+    org.apache.poi: ERROR
+
+springdoc:
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:true}
+
+datashield:
+  storage:
+    path: ${STORAGE_PATH:${java.io.tmpdir}/datashield}
+  secrets:
+    pseudonymization-key: ${PSEUDONYMIZATION_KEY:dev-only-pseudonymization-key-change-me}
+    audit-key: ${AUDIT_KEY:dev-only-audit-chain-key-change-me-now}
+  crypto:
+    key-ttl: ${CRYPTO_KEY_TTL:60m}
+  processing:
+    max-file-size: ${MAX_FILE_SIZE:10MB}
+    max-expanded-size: ${MAX_EXPANDED_SIZE:100MB}
+    workers: ${PROCESSING_WORKERS:4}
+    queue-capacity: ${PROCESSING_QUEUE:50}
+    max-active-per-user: ${MAX_ACTIVE_JOBS:5}
+    retention: ${RESULT_RETENTION:30m}
+    max-duration: ${MAX_JOB_DURATION:5m}

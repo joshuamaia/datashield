@@ -1,0 +1,11 @@
+# Everything the default rules know, plus the exceptions below. Samples only hold synthetic, non-working credentials.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Synthetic data made to be found by the scanner"
+paths = ['''^(/repo/)?samples/''', '''^(/repo/)?scripts/generate-samples\.mjs$''', '''^(/repo/)?backend/src/test/''', '''^(/repo/)?bff/test/''']
+
+[[allowlists]]
+description = "Public defaults of the development environment"
+regexes = ['''dev-only-[a-z-]+''']

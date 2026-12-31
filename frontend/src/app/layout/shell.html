@@ -1,0 +1,28 @@
+<a class="skip" href="#content" (click)="skip($event)">{{ t('nav.skip') }}</a>
+<aside [attr.aria-label]="t('nav.label')">
+  <a class="brand" routerLink="/dashboard"><img src="favicon.svg" alt="" width="28" height="28"><span>DataShield</span></a>
+  <nav [attr.aria-label]="t('nav.label')">
+    @for (group of navigation(); track group.key) {
+      <h2 class="label">{{ t(group.key) }}</h2>
+      <ul>
+        @for (item of group.items; track item.path) {
+          <li><a [routerLink]="'/' + item.path" routerLinkActive="active" ariaCurrentWhenActive="page" [attr.title]="collapsed() ? t(item.key) : null"><i class="pi" [class]="item.icon" aria-hidden="true"></i><span>{{ t(item.key) }}</span></a></li>
+        }
+      </ul>
+    }
+  </nav>
+</aside>
+<div class="backdrop" aria-hidden="true" (click)="open.set(false)"></div>
+<div class="body">
+  <header>
+    <button pButton type="button" class="menu" [text]="true" [attr.aria-label]="t('nav.open')" [attr.aria-expanded]="open()" (click)="open.set(!open())"><i class="pi pi-bars" aria-hidden="true"></i></button>
+    <button pButton type="button" class="collapse" [text]="true" [attr.aria-label]="t(collapsed() ? 'nav.expand' : 'nav.collapse')" [attr.aria-expanded]="!collapsed()" (click)="collapsed.set(!collapsed())"><i class="pi" [class]="collapsed() ? 'pi-angle-double-right' : 'pi-angle-double-left'" aria-hidden="true"></i></button>
+    <span class="grow"></span>
+    <app-display-settings />
+    @if (auth.user(); as user) {
+      <div class="user"><strong>{{ user.name }}</strong><span class="muted small">{{ t('Role.' + user.roles[0]) }}</span></div>
+      <button pButton type="button" [text]="true" [attr.aria-label]="t('nav.logout')" [attr.title]="t('nav.logout')" (click)="logout()"><i class="pi pi-sign-out" aria-hidden="true"></i></button>
+    }
+  </header>
+  <main id="content" tabindex="-1"><router-outlet /></main>
+</div>

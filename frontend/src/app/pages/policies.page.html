@@ -1,0 +1,100 @@
+<app-page [heading]="t('policies.title')" [subtitle]="t('policies.subtitle')">
+  <div actions class="row">
+    <button pButton type="button" [text]="true" (click)="export()"><i class="pi pi-download" aria-hidden="true"></i>{{ t('policies.export') }}</button>
+    @if (auth.analyst()) {
+      <button pButton type="button" [text]="true" (click)="file.click()"><i class="pi pi-upload" aria-hidden="true"></i>{{ t('policies.import') }}</button><input #file type="file" class="sr-only" tabindex="-1" accept=".json" [attr.aria-label]="t('policies.import')" (change)="import(file)">
+      <button pButton type="button" (click)="edit('new')"><i class="pi pi-plus" aria-hidden="true"></i>{{ t('policies.new') }}</button>
+    }
+  </div>
+  <app-note>{{ t('policies.how') }}</app-note>
+
+  <section class="card stack-sm">
+    <app-enum style="max-width: 16rem" kind="PolicyStatus" [values]="['ACTIVE', 'INACTIVE', 'DRAFT']" [label]="t('common.status')" [clearable]="true" (picked)="status.set($event); page.set({ page: 0, size: page().size })" />
+    @if (list.value(); as l) {
+      @if (l.items.length) {
+        <div class="table-wrap" tabindex="0" role="region" [attr.aria-label]="t('policies.title')"><table class="plain">
+          <thead><tr><th scope="col" class="num">{{ t('policies.priority') }}</th><th scope="col">{{ t('policies.policy') }}</th><th scope="col">{{ t('common.status') }}</th><th scope="col">{{ t('policies.version') }}</th><th scope="col">{{ t('common.updated') }}</th><th scope="col"><span class="sr-only">{{ t('common.actions') }}</span></th></tr></thead>
+          <tbody>
+            @for (p of l.items; track p.id) {
+              <tr>
+                <td class="num"><strong>{{ p.priority }}</strong></td>
+                <td style="min-width: 18rem"><strong>{{ p.name }}</strong><div>{{ describe(p.definition) }}</div>@if (p.description) { <div class="muted">{{ p.description }}</div> }</td>
+                <td><app-tag kind="PolicyStatus" [value]="p.status" /></td><td>v{{ p.version }}</td><td>{{ i18n.date(p.updatedAt, false) }}<div class="muted">{{ p.owner }}</div></td>
+                <td><div class="row" style="gap: 0.1rem">
+                  <button pButton type="button" size="small" [text]="true" (click)="showVersions(p)">{{ t('policies.history') }}</button>
+                  @if (auth.analyst()) {
+                    <button pButton type="button" size="small" [text]="true" (click)="edit(p)">{{ t('common.edit') }}</button>
+                    <button pButton type="button" size="small" [text]="true" (click)="openSimulation(p)">{{ t('policies.simulate') }}</button>
+                    <button pButton type="button" size="small" [text]="true" (click)="act(p, 'duplicate')">{{ t('policies.duplicate') }}</button>
+                    <button pButton type="button" size="small" [text]="true" (click)="act(p, p.status === 'ACTIVE' ? 'deactivate' : 'activate')">{{ t(p.status === 'ACTIVE' ? 'policies.deactivate' : 'policies.activate') }}</button>
+                  }
+                </div></td>
+              </tr>
+            }
+          </tbody>
+        </table></div>
+        <p-paginator [first]="page().page * page().size" [rows]="page().size" [totalRecords]="l.total" [rowsPerPageOptions]="[10, 25, 50]" (onPageChange)="turn($event)" />
+      } @else { <app-empty [text]="t('policies.empty')" /> }
+    } @else { <app-loading /> }
+  </section>
+
+  <section class="card stack-sm">
+    <h2>{{ t('policies.conflicts') }}</h2>
+    <p class="muted small">{{ t('policies.conflictsText') }}</p>
+    @for (c of conflicts.value(); track $index) {
+      <div class="stack-sm"><p><strong>{{ c.winner.name }}</strong> {{ t('policies.beats') }} <strong>{{ c.loser.name }}</strong>. {{ t('policies.example', { type: t('DataType.' + c.example.dataType), level: t('Level.' + c.example.classification) }) }}</p>@if (c.samePriority) { <app-note warn>{{ t('policies.samePriority') }}</app-note> }</div>
+    } @empty { @if (conflicts.value()) { <p>{{ t('policies.noConflicts') }}</p> } }
+  </section>
+
+  <p-dialog [visible]="!!editing()" (visibleChange)="editing.set(undefined)" [modal]="true" [draggable]="false" [header]="editorTitle()" [style]="{ width: 'min(52rem, 96vw)' }">
+    <form class="stack" [formGroup]="form" (ngSubmit)="save()">
+      <div class="form">
+        <div class="field"><label for="policy-name">{{ t('common.name') }}</label><input pInputText id="policy-name" formControlName="name" maxlength="120">@if (form.controls.name.touched && form.controls.name.invalid) { <span class="invalid">{{ t('common.required') }}</span> }</div>
+        <div class="field"><label for="priority">{{ t('policies.priority') }}</label><p-inputnumber inputId="priority" formControlName="priority" [min]="0" [max]="1000" [showButtons]="true" /><span class="hint">{{ t('policies.priorityText') }}</span></div>
+        <div class="field wide"><label for="policy-description">{{ t('common.description') }}</label><input pInputText id="policy-description" formControlName="description" maxlength="500"></div>
+      </div>
+      <h3>{{ t('policies.when') }}</h3>
+      <app-enum style="max-width: 20rem" kind="Logic" [values]="['ALL', 'ANY']" [label]="t('policies.logic')" formControlName="logic" />
+      <div class="stack-sm" formArrayName="conditions">
+        @for (group of conditions.controls; track group; let i = $index) {
+          @let attribute = group.controls.attribute.value;
+          <div class="condition" role="group" [attr.aria-label]="t('policies.condition', { number: i + 1 })" [formGroupName]="i">
+            <app-enum kind="Attribute" [values]="attributes" [label]="t('policies.attribute')" formControlName="attribute" (picked)="attributeChanged(i)" />
+            <app-enum kind="Operator" [values]="spec(attribute).operators" [label]="t('policies.operator')" formControlName="operator" (picked)="operatorChanged(i)" />
+            <div class="field"><label [for]="'value-' + i">{{ t('policies.value') }}</label>
+              @if (spec(attribute).values) { <p-multiselect [inputId]="'value-' + i" [options]="options(attribute)" optionLabel="label" optionValue="value" formControlName="values" [selectionLimit]="single(i) ? 1 : 30" [showToggleAll]="false" appendTo="body" [fluid]="true" /> }
+              @else { <input pInputText #value [id]="'value-' + i" [value]="group.controls.values.value[0] || ''" (input)="setValue(i, value.value)" [attr.inputmode]="attribute === 'CONFIDENCE' ? 'numeric' : null" maxlength="80"> }
+            </div>
+            <button pButton type="button" [text]="true" severity="danger" [disabled]="conditions.length === 1" (click)="conditions.removeAt(i)">{{ t('common.remove') }}</button>
+          </div>
+        }
+      </div>
+      <div><button pButton type="button" size="small" [outlined]="true" [disabled]="conditions.length >= 10" (click)="addCondition()">{{ t('policies.addCondition') }}</button></div>
+      <h3>{{ t('policies.then') }}</h3>
+      <div class="form"><app-enum kind="Technique" [values]="actions" [label]="t('changes.technique')" formControlName="technique" [hint]="t('TechniqueText.' + form.controls.technique.value)" />@if (form.controls.technique.value === 'GENERALIZE') { <app-enum kind="Granularity" [values]="['1', '2', '3']" [label]="t('anonymization.level')" formControlName="level" /> }</div>
+      <div class="row"><button pButton type="submit" [disabled]="form.invalid" [loading]="saving.loading()">{{ t('common.save') }}</button><button pButton type="button" [text]="true" (click)="editing.set(undefined)">{{ t('common.cancel') }}</button></div>
+    </form>
+  </p-dialog>
+
+  <p-dialog [visible]="!!versionsOf()" (visibleChange)="versionsOf.set(undefined)" [modal]="true" [draggable]="false" [header]="t('policies.historyOf', { name: versionsOf()?.name })" [style]="{ width: 'min(44rem, 96vw)' }">
+    @if (versions.value(); as all) { <ul class="versions stack-sm">@for (v of all; track v.id) { <li><strong>v{{ v.version }}</strong> · {{ i18n.date(v.createdAt) }} · {{ v.changedBy }}<div>{{ v.name }} ({{ t('policies.priority') }} {{ v.priority }}): {{ describe(v.definition) }}</div></li> }</ul> } @else { <app-loading /> }
+  </p-dialog>
+
+  <p-dialog [visible]="!!simulating()" (visibleChange)="simulating.set(undefined)" [modal]="true" [draggable]="false" [header]="t('policies.simulateOf', { name: simulating()?.name })" [style]="{ width: 'min(40rem, 96vw)' }">
+    <form class="stack" [formGroup]="subject" (ngSubmit)="simulate()">
+      <p class="muted">{{ t('policies.simulateText') }}</p>
+      <div class="form">
+        <app-enum kind="DataType" [values]="types" [label]="t('changes.type')" formControlName="dataType" /><app-enum kind="Level" [values]="levels" [label]="t('scanner.level')" formControlName="classification" />
+        <app-enum kind="Purpose" [values]="purposes" [label]="t('files.purpose')" formControlName="purpose" />
+        <div class="field"><label for="field">{{ t('Attribute.FIELD_NAME') }}</label><input pInputText id="field" formControlName="fieldName" maxlength="80"></div>
+        <div class="field"><label for="sim-confidence">{{ t('scanner.confidence') }} (%)</label><p-inputnumber inputId="sim-confidence" formControlName="confidence" [min]="0" [max]="100" [showButtons]="true" /></div>
+      </div>
+      <div><button pButton type="submit" [loading]="simulation.loading()">{{ t('policies.simulate') }}</button></div>
+      @if (simulation.value(); as s) {
+        <div class="stack-sm" aria-live="polite"><span><app-tag kind="Match" [value]="s.matches ? 'MATCHES' : 'NO_MATCH'" /></span>
+          @if (s.winner) { <p>{{ t('policies.winner', { name: s.winner.name }) }} {{ describe(s.winner.definition) }}</p> } @else { <p>{{ t('policies.noWinner') }}</p> }
+          @if (s.overridden.length) { <p class="muted">{{ t('policies.overridden') }} @for (p of s.overridden; track p.id) { {{ p.name }}{{ $last ? '.' : ', ' }} }</p> }</div>
+      }
+    </form>
+  </p-dialog>
+</app-page>

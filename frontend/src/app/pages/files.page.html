@@ -1,0 +1,59 @@
+<app-page [heading]="t('files.title')" [subtitle]="t('files.subtitle')">
+  <section class="card stack" [formGroup]="form">
+    <div class="form">
+      <app-enum kind="Purpose" [values]="purposes" [label]="t('files.purpose')" formControlName="purpose" />
+      <app-enum kind="Exposure" [values]="exposures" [label]="t('scanner.exposure')" formControlName="exposure" />
+      <div class="field"><span class="label">{{ t('files.unmatched') }}</span><div class="check"><p-toggleswitch inputId="unmatched" formControlName="protectUnmatched" /><label for="unmatched" class="small">{{ t('files.unmatchedText') }}</label></div></div>
+    </div>
+    <app-drop [accept]="accept" [multiple]="true" [hint]="t('files.hint')" (chosen)="send($event)" />
+    <div class="row"><span class="muted small">{{ t('files.orSample') }}</span><app-sample (loaded)="send([$event])" /></div>
+    <app-note>{{ t('files.limitations') }}</app-note>
+  </section>
+
+  <section class="card stack-sm">
+    <h2>{{ t('files.jobs') }}</h2>
+    @for (u of uploads(); track u.key) {
+      <div class="job"><div class="row between"><strong class="name">{{ u.name }}</strong><span class="muted small">{{ t('files.uploading') }}</span></div><p-progressbar [value]="u.percent" [ariaLabel]="t('files.uploading') + ' ' + u.name" /></div>
+    }
+    @for (job of jobs(); track job.id) {
+      <article class="job">
+        <div class="row between">
+          <div><strong class="name">{{ job.fileLabel }}</strong><div class="muted small">{{ i18n.bytes(job.sizeBytes) }} · {{ i18n.date(job.createdAt) }} · {{ t('Purpose.' + job.purpose) }}</div></div>
+          <app-tag kind="JobStatus" [value]="job.status" />
+        </div>
+        @if (!terminal(job.status)) { <p-progressbar [value]="job.progress" [ariaLabel]="t('JobStatus.' + job.status) + ' ' + job.fileLabel" /> }
+        @if (job.totalUnits) { <span class="muted small">{{ t('files.units', { done: i18n.number(job.processedUnits), total: i18n.number(job.totalUnits) }) }}</span> }
+        @if (job.errorCode && job.status === 'FAILED') { <span class="tag bad"><i class="pi pi-times" aria-hidden="true"></i>{{ notifier.describe(job.errorCode) }}</span> }
+        <div class="row">
+          @if (!terminal(job.status)) { <button pButton type="button" size="small" [outlined]="true" severity="secondary" (click)="cancel(job)">{{ t('common.cancel') }}</button> }
+          @if (job.status === 'COMPLETED') { <button pButton type="button" size="small" [outlined]="true" (click)="open(job)">{{ t('files.details') }}</button> }
+          @if (job.downloadable) { <button pButton type="button" size="small" (click)="download(job)"><i class="pi pi-download" aria-hidden="true"></i>{{ t('common.download') }}</button> }
+          @if (terminal(job.status)) { <button pButton type="button" size="small" [text]="true" severity="danger" (click)="remove(job)">{{ t('common.delete') }}</button> }
+          @if (job.downloadable) { <span class="muted small">{{ t('files.expires', { date: i18n.date(job.expiresAt) }) }}</span> } @else if (job.status === 'COMPLETED') { <span class="muted small">{{ t('files.expired') }}</span> }
+        </div>
+      </article>
+    }
+    @if (list.value(); as l) {
+      @if (l.total > l.size) { <p-paginator [first]="page().page * page().size" [rows]="page().size" [totalRecords]="l.total" (onPageChange)="turn($event)" /> }
+      @if (!l.items.length && !uploads().length) { <app-empty icon="pi-file" [text]="t('files.empty')" /> }
+    } @else if (list.loading()) { <app-loading /> }
+  </section>
+
+  @if (selected(); as job) {
+    <section class="card stack">
+      <h2 class="name">{{ t('files.resultOf', { name: job.fileLabel }) }}</h2>
+      @if (analysis.value(); as a) {
+        <dl class="facts">
+          <div><dt>{{ t('scanner.level') }}</dt><dd><app-level [value]="a.level" /></dd></div>
+          <div><dt>{{ t('files.records') }}</dt><dd>{{ i18n.number(a.records) }}</dd></div>
+          <div><dt>{{ t('scanner.total') }}</dt><dd>{{ i18n.number(a.summary.total) }}</dd></div>
+          <div><dt>{{ t('dashboard.protected') }}</dt><dd>{{ i18n.number(a.summary.protectedCount) }}</dd></div>
+          <div><dt>{{ t('risk.initial') }}</dt><dd><app-risk [score]="a.summary.initialRisk" /></dd></div>
+          <div><dt>{{ t('risk.residual') }}</dt><dd><app-risk [score]="a.summary.residualRisk" /></dd></div>
+        </dl>
+      }
+      @if (job.encryptionKeyId) { <app-note warn>{{ t('files.key', { id: job.encryptionKeyId }) }}</app-note> }
+      @if (preview.value(); as rows) { @if (rows.length) { <app-changes [rows]="rows" /> } @else { <app-empty icon="pi-check-circle" [text]="t('scanner.nothing')" /> } } @else if (preview.loading()) { <app-loading /> }
+    </section>
+  }
+</app-page>

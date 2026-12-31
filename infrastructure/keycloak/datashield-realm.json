@@ -1,0 +1,87 @@
+{
+  "realm": "datashield",
+  "displayName": "DataShield",
+  "displayNameHtml": "DataShield <small>(development environment)</small>",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": false,
+  "bruteForceProtected": true,
+  "failureFactor": 5,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "passwordPolicy": "length(12)",
+  "internationalizationEnabled": true,
+  "supportedLocales": ["en", "pt-BR"],
+  "defaultLocale": "pt-BR",
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 28800,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+  "eventsEnabled": true,
+  "eventsExpiration": 604800,
+  "roles": {
+    "realm": [
+      { "name": "ADMIN", "description": "Full access" },
+      { "name": "SECURITY_ANALYST", "description": "Scans, protects, writes policies and assesses risk" },
+      { "name": "AUDITOR", "description": "Reads the audit trail, compliance and reports" },
+      { "name": "VIEWER", "description": "Dashboard, laboratories and playground" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "datashield-bff",
+      "name": "DataShield",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${OIDC_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": false,
+      "redirectUris": ["${PUBLIC_URL}/auth/callback"],
+      "webOrigins": [],
+      "attributes": { "pkce.code.challenge.method": "S256", "post.logout.redirect.uris": "+" },
+      "defaultClientScopes": ["basic", "profile"],
+      "optionalClientScopes": [],
+      "protocolMappers": [
+        {
+          "name": "api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.custom.audience": "datashield-api", "access.token.claim": "true", "id.token.claim": "false" }
+        },
+        {
+          "name": "realm roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": { "claim.name": "realm_access.roles", "jsonType.label": "String", "multivalued": "true", "access.token.claim": "true", "id.token.claim": "true" }
+        }
+      ]
+    }
+  ],
+  "scopeMappings": [{ "client": "datashield-bff", "roles": ["ADMIN", "SECURITY_ANALYST", "AUDITOR", "VIEWER"] }],
+  "users": [
+    {
+      "username": "admin.dev", "enabled": true, "emailVerified": true, "email": "admin.dev@example.com", "firstName": "Demo", "lastName": "Administrator",
+      "credentials": [{ "type": "password", "value": "dev-only-admin", "temporary": false }], "realmRoles": ["ADMIN"]
+    },
+    {
+      "username": "analyst.dev", "enabled": true, "emailVerified": true, "email": "analyst.dev@example.com", "firstName": "Demo", "lastName": "Analyst",
+      "credentials": [{ "type": "password", "value": "dev-only-analyst", "temporary": false }], "realmRoles": ["SECURITY_ANALYST"]
+    },
+    {
+      "username": "auditor.dev", "enabled": true, "emailVerified": true, "email": "auditor.dev@example.com", "firstName": "Demo", "lastName": "Auditor",
+      "credentials": [{ "type": "password", "value": "dev-only-auditor", "temporary": false }], "realmRoles": ["AUDITOR"]
+    },
+    {
+      "username": "viewer.dev", "enabled": true, "emailVerified": true, "email": "viewer.dev@example.com", "firstName": "Demo", "lastName": "Viewer",
+      "credentials": [{ "type": "password", "value": "dev-only-viewer", "temporary": false }], "realmRoles": ["VIEWER"]
+    }
+  ]
+}

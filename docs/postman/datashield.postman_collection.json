@@ -1,0 +1,749 @@
+{
+  "info": {
+    "name": "DataShield",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Sign in at {{baseUrl}} in the browser, copy the value of the cookie datashield.sid to the variable session and send \"Who am I\" first. Run the requests in order: each one stores the ids the next ones use. Synthetic data only."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4200"
+    },
+    {
+      "key": "session",
+      "value": ""
+    },
+    {
+      "key": "csrf",
+      "value": ""
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.request.headers.upsert({ key: 'Cookie', value: 'datashield.sid=' + pm.collectionVariables.get('session') });",
+          "pm.request.headers.upsert({ key: 'X-CSRF-Token', value: pm.collectionVariables.get('csrf') });"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Session",
+      "item": [
+        {
+          "name": "Who am I (stores the CSRF token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const answer = pm.response.json();",
+                  "pm.collectionVariables.set('csrf', answer.csrfToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Scanner",
+      "item": [
+        {
+          "name": "Analyse a text",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const answer = pm.response.json();",
+                  "pm.collectionVariables.set('analysisId', answer.analysis.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/scans",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"label\": \"Example\",\n  \"text\": \"nome,cpf,email\\nPessoa Exemplo,529.982.247-25,pessoa@example.com\",\n  \"format\": \"CSV\",\n  \"exposure\": \"PARTNER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Analyses",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/scans?page=0&size=10"
+          }
+        },
+        {
+          "name": "Findings of an analysis",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const answer = pm.response.json();",
+                  "pm.collectionVariables.set('findingId', answer.items[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/scans/{{analysisId}}/findings?page=0&size=50"
+          }
+        },
+        {
+          "name": "Override a classification",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/scans/{{analysisId}}/findings/{{findingId}}/classification",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"level\": \"INTERNAL\",\n  \"reason\": \"Synthetic document used in tests\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Apply the policies to a text",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/protection/text",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"nome,cpf,email\\nPessoa Exemplo,529.982.247-25,pessoa@example.com\",\n  \"format\": \"CSV\",\n  \"exposure\": \"PARTNER\",\n  \"purpose\": \"PARTNER_SHARING\",\n  \"protectUnmatched\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Detection rules",
+      "item": [
+        {
+          "name": "Try a rule",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/detection-rules/test",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rule\": {\n    \"name\": \"Matrícula {{$timestamp}}\",\n    \"description\": \"Synthetic example\",\n    \"pattern\": \"MAT-\\\\d{6}\",\n    \"confidence\": 90,\n    \"classification\": \"INTERNAL\",\n    \"enabled\": true\n  },\n  \"sample\": \"Aluno MAT-123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create a rule",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const answer = pm.response.json();",
+                  "pm.collectionVariables.set('ruleId', answer.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/detection-rules",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Matrícula {{$timestamp}}\",\n  \"description\": \"Synthetic example\",\n  \"pattern\": \"MAT-\\\\d{6}\",\n  \"confidence\": 90,\n  \"classification\": \"INTERNAL\",\n  \"enabled\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Rules",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/detection-rules"
+          }
+        },
+        {
+          "name": "Delete a rule",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/detection-rules/{{ruleId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Classification",
+      "item": [
+        {
+          "name": "Matrix",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/classifications/matrix"
+          }
+        },
+        {
+          "name": "Classify a set of data types",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/classifications",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dataTypes\": [\n    \"EMAIL\",\n    \"CPF\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Files",
+      "item": [
+        {
+          "name": "Protect a file (choose customers.csv)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const answer = pm.response.json();",
+                  "pm.collectionVariables.set('jobId', answer.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/files?purpose=ANALYTICS&exposure=INTERNAL&protectUnmatched=true",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Progress (server-sent events)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/jobs/{{jobId}}/events"
+          }
+        },
+        {
+          "name": "Jobs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/jobs?page=0&size=10"
+          }
+        },
+        {
+          "name": "Before and after",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/jobs/{{jobId}}/preview"
+          }
+        },
+        {
+          "name": "Download the protected file",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/jobs/{{jobId}}/download"
+          }
+        },
+        {
+          "name": "Delete the job and its files",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/jobs/{{jobId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Policies",
+      "item": [
+        {
+          "name": "Policies",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/policies?page=0&size=20"
+          }
+        },
+        {
+          "name": "Create a draft",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const answer = pm.response.json();",
+                  "pm.collectionVariables.set('policyId', answer.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/policies",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Example {{$timestamp}}\",\n  \"description\": \"Hides CPF from partners\",\n  \"priority\": 10,\n  \"definition\": {\n    \"logic\": \"ALL\",\n    \"conditions\": [\n      {\n        \"attribute\": \"DATA_TYPE\",\n        \"operator\": \"EQUALS\",\n        \"values\": [\n          \"CPF\"\n        ]\n      },\n      {\n        \"attribute\": \"PURPOSE\",\n        \"operator\": \"EQUALS\",\n        \"values\": [\n          \"PARTNER_SHARING\"\n        ]\n      }\n    ],\n    \"action\": {\n      \"technique\": \"MASK_FULL\",\n      \"generalizationLevel\": 2\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Simulate it",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/policies/{{policyId}}/simulate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dataType\": \"CPF\",\n  \"classification\": \"RESTRICTED\",\n  \"fieldName\": \"cpf\",\n  \"purpose\": \"PARTNER_SHARING\",\n  \"confidence\": 99\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Activate it",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/policies/{{policyId}}/activate"
+          }
+        },
+        {
+          "name": "Conflicts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/policies/conflicts"
+          }
+        },
+        {
+          "name": "Deactivate it",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/policies/{{policyId}}/deactivate"
+          }
+        },
+        {
+          "name": "Versions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/policies/{{policyId}}/versions"
+          }
+        },
+        {
+          "name": "Export",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/policies/export"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Laboratories",
+      "item": [
+        {
+          "name": "Mask",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/protection/masking",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"value\": \"pessoa@example.com\",\n      \"type\": \"EMAIL\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Pseudonymise",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/protection/pseudonymization",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"value\": \"pessoa@example.com\",\n      \"type\": \"EMAIL\"\n    }\n  ],\n  \"technique\": \"PSEUDONYMIZE_HMAC\",\n  \"scope\": \"research-a\",\n  \"level\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Generate a temporary AES key",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const answer = pm.response.json();",
+                  "pm.collectionVariables.set('keyId', answer.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/crypto/keys",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"algorithm\": \"AES_256_GCM\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Encrypt",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const answer = pm.response.json();",
+                  "pm.collectionVariables.set('payload', answer.output);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/crypto/encrypt",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"algorithm\": \"AES_256_GCM\",\n  \"keyId\": \"{{keyId}}\",\n  \"content\": \"synthetic message\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Decrypt",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/crypto/decrypt",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"algorithm\": \"AES_256_GCM\",\n  \"keyId\": \"{{keyId}}\",\n  \"content\": \"{{payload}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Discard the key",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/crypto/keys/{{keyId}}"
+          }
+        },
+        {
+          "name": "Hash",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/crypto/hash",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"algorithm\": \"SHA_256\",\n  \"content\": \"DataShield\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reverse the hash of a CPF",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/crypto/low-entropy",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cpf\": \"529.982.247-25\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Risk",
+      "item": [
+        {
+          "name": "Model",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/risks/model"
+          }
+        },
+        {
+          "name": "Assess",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/risks/assess",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"records\": 1000,\n  \"exposure\": \"PARTNER\",\n  \"data\": [\n    {\n      \"type\": \"CPF\",\n      \"level\": \"RESTRICTED\",\n      \"occurrences\": 1000,\n      \"technique\": \"NONE\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Governance",
+      "item": [
+        {
+          "name": "Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/dashboard?days=30"
+          }
+        },
+        {
+          "name": "Controls",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/compliance/controls"
+          }
+        },
+        {
+          "name": "Run an assessment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const answer = pm.response.json();",
+                  "pm.collectionVariables.set('assessmentId', answer.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/compliance/assessments"
+          }
+        },
+        {
+          "name": "Generate a report",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const answer = pm.response.json();",
+                  "pm.collectionVariables.set('reportId', answer.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/reports",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"COMPLIANCE\",\n  \"format\": \"PDF\",\n  \"english\": true,\n  \"assessmentId\": \"{{assessmentId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Download it",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/reports/{{reportId}}/download"
+          }
+        },
+        {
+          "name": "Audit events",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/audit?page=0&size=20"
+          }
+        },
+        {
+          "name": "Verify the audit chain",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/audit/verification"
+          }
+        },
+        {
+          "name": "Export the audit trail",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/audit/export?as=CSV"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Playground",
+      "item": [
+        {
+          "name": "Scenarios",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/scenarios"
+          }
+        },
+        {
+          "name": "Open a scenario",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/scenarios/customer-exposure"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Clean up",
+      "item": [
+        {
+          "name": "Delete the analysis",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/scans/{{analysisId}}"
+          }
+        }
+      ]
+    }
+  ]
+}

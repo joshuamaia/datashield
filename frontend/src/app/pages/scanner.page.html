@@ -1,0 +1,98 @@
+<app-page [heading]="t('scanner.title')" [subtitle]="t('scanner.subtitle')">
+  <form class="card stack" [formGroup]="form" (ngSubmit)="analyze()">
+    <div class="form">
+      <div class="field"><label for="label">{{ t('scanner.label') }}</label><input pInputText id="label" formControlName="label" maxlength="200" autocomplete="off"></div>
+      <app-enum kind="Format" [values]="textFormats" [label]="t('scanner.format')" formControlName="format" />
+      <app-enum kind="Exposure" [values]="exposures" [label]="t('scanner.exposure')" formControlName="exposure" />
+    </div>
+    <div class="field">
+      <div class="row between"><label for="text"><strong>{{ t('scanner.text') }}</strong></label><app-sample [textOnly]="true" (loaded)="open($event)" /></div>
+      <textarea pTextarea id="text" class="editor" rows="10" formControlName="text" spellcheck="false" [attr.aria-invalid]="form.controls.text.touched && form.controls.text.invalid" aria-describedby="text-hint"></textarea>
+      <span class="hint" id="text-hint">{{ t('scanner.textHint') }}</span>
+      @if (form.controls.text.touched && form.controls.text.invalid) { <span class="invalid">{{ t(form.controls.text.hasError('required') ? 'scanner.required' : 'scanner.tooLong') }}</span> }
+    </div>
+    <app-drop accept=".txt,.csv,.json,.xml" [hint]="t('scanner.dropHint')" (chosen)="open($event[0])" />
+    <div class="row"><button pButton type="submit" [loading]="scan.loading()"><i class="pi pi-search" aria-hidden="true"></i>{{ t('scanner.analyze') }}</button></div>
+  </form>
+
+  @if (analysis(); as a) {
+    <section class="card stack" aria-live="polite">
+      <div class="row between"><h2>{{ t('scanner.result') }}</h2><app-level [value]="a.level" /></div>
+      <p>{{ i18n.text(a.justification) }}</p>
+      <dl class="facts">
+        <div><dt>{{ t('scanner.total') }}</dt><dd>{{ i18n.number(a.summary.total) }}</dd></div>
+        <div><dt>{{ t('Certainty.CONFIRMED') }}</dt><dd>{{ i18n.number(a.summary.confirmed) }}</dd></div>
+        <div><dt>{{ t('Certainty.POSSIBLE') }}</dt><dd>{{ i18n.number(a.summary.possible) }}</dd></div>
+        <div><dt>{{ t('risk.initial') }}</dt><dd><app-risk [score]="a.summary.initialRisk" /></dd></div>
+      </dl>
+      <app-note>{{ t('scanner.notice') }}</app-note>
+      @if (scan.value()?.truncated) { <app-note warn>{{ t('scanner.truncated') }}</app-note> }
+      @if (findings().length) {
+        <div class="form">
+          <app-enum kind="DataType" [values]="typesFound()" [label]="t('changes.type')" [clearable]="true" (picked)="typeFilter.set($event)" />
+          <app-enum kind="Level" [values]="levels" [label]="t('scanner.level')" [clearable]="true" (picked)="levelFilter.set($event)" />
+          <app-enum kind="Certainty" [values]="['CONFIRMED', 'POSSIBLE']" [label]="t('scanner.certainty')" [clearable]="true" (picked)="certaintyFilter.set($event)" />
+        </div>
+        <p-table [value]="filtered()" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 25, 50]" dataKey="id" [tableStyle]="{ 'min-width': '62rem' }">
+          <ng-template #header><tr><th scope="col">{{ t('changes.type') }}</th><th scope="col">{{ t('changes.location') }}</th><th scope="col">{{ t('scanner.masked') }}</th><th scope="col">{{ t('scanner.confidence') }}</th><th scope="col">{{ t('scanner.level') }}</th><th scope="col">{{ t('scanner.recommendation') }}</th><th scope="col"><span class="sr-only">{{ t('common.actions') }}</span></th></tr></ng-template>
+          <ng-template #body let-f>
+            <tr>
+              <td><strong>{{ t('DataType.' + f.type) }}</strong><div class="muted small">{{ f.ruleId }}</div></td>
+              <td>{{ t('changes.at', { line: f.line, column: f.column }) }}@if (f.fieldName) { <div class="muted small">{{ f.fieldName }}</div> }</td>
+              <td>@if (f.maskedValue) { <code>{{ f.maskedValue }}</code> } @else { <span class="muted small">{{ t('scanner.notKept') }}</span> }</td>
+              <td>{{ i18n.percent(f.confidence / 100, 0) }}<div class="muted small">{{ t('Certainty.' + (f.confirmed ? 'CONFIRMED' : 'POSSIBLE')) }}</div></td>
+              <td><app-level [value]="f.level" />@if (f.overrideReason) { <div class="muted small">{{ t('scanner.manual') }}: {{ f.overrideReason }}</div> } @else if (f.justification) { <div class="muted small">{{ i18n.text(f.justification) }}</div> }</td>
+              <td>{{ t('Technique.' + f.recommended) }}</td>
+              <td><button pButton type="button" size="small" [text]="true" (click)="edit(f)">{{ t('scanner.reclassify') }}</button></td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage><tr><td colspan="7">{{ t('common.noMatches') }}</td></tr></ng-template>
+        </p-table>
+      } @else { <app-empty icon="pi-check-circle" [text]="t('scanner.nothing')" /> }
+      @if (risk(); as r) { <app-risk-panel [risk]="r" /> }
+    </section>
+  }
+
+  @if (scan.value() && findings().length) {
+    <section class="card stack" [formGroup]="form">
+      <h2>{{ t('scanner.protect') }}</h2>
+      <p class="muted">{{ t('scanner.protectText') }}</p>
+      <div class="row end"><app-enum class="grow" style="max-width: 20rem" kind="Purpose" [values]="purposes" [label]="t('files.purpose')" formControlName="purpose" /><button pButton type="button" [loading]="protection.loading()" (click)="protect()"><i class="pi pi-shield" aria-hidden="true"></i>{{ t('scanner.apply') }}</button></div>
+      @if (protection.value(); as p) {
+        <div class="row between"><h3>{{ t('scanner.protected', { count: p.protectedCount, total: p.findings }) }}</h3><app-copy [value]="p.content" /></div>
+        <pre class="output" tabindex="0">{{ p.content }}</pre>
+        @if (p.changes.length) { <app-changes [rows]="p.changes" /> }
+        <app-risk-panel [risk]="p.risk" />
+      }
+    </section>
+  }
+
+  <section class="card stack-sm">
+    <h2>{{ t('scanner.history') }}</h2>
+    <p class="muted small">{{ t('scanner.historyText') }}</p>
+    @if (history.value(); as h) {
+      @if (h.items.length) {
+        <div class="table-wrap" tabindex="0" role="region" [attr.aria-label]="t('scanner.history')">
+          <table class="plain">
+            <thead><tr><th scope="col">{{ t('common.when') }}</th><th scope="col">{{ t('scanner.label') }}</th><th scope="col">{{ t('scanner.level') }}</th><th scope="col" class="num">{{ t('scanner.total') }}</th><th scope="col">{{ t('risk.residual') }}</th><th scope="col"><span class="sr-only">{{ t('common.actions') }}</span></th></tr></thead>
+            <tbody>
+              @for (a of h.items; track a.id) {
+                <tr><td>{{ i18n.date(a.createdAt) }}</td><td>{{ a.label || t('Source.' + a.source) }}</td><td><app-level [value]="a.level" /></td><td class="num">{{ i18n.number(a.summary.total) }}</td><td><app-risk [score]="a.summary.residualRisk" /></td>
+                  <td><div class="row"><button pButton type="button" size="small" [text]="true" (click)="reopen(a)">{{ t('common.open') }}</button><button pButton type="button" size="small" [text]="true" severity="danger" (click)="remove(a)">{{ t('common.delete') }}</button></div></td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p-paginator [first]="page().page * page().size" [rows]="page().size" [totalRecords]="h.total" [rowsPerPageOptions]="[10, 25, 50]" (onPageChange)="turn($event)" />
+      } @else { <app-empty [text]="t('scanner.noHistory')" /> }
+    } @else if (history.loading()) { <app-loading /> }
+  </section>
+
+  <p-dialog [visible]="!!editing()" (visibleChange)="editing.set(undefined)" [modal]="true" [draggable]="false" [header]="t('scanner.reclassify')" [style]="{ width: 'min(30rem, 95vw)' }">
+    <form class="stack" [formGroup]="override" (ngSubmit)="reclassify()">
+      <app-enum kind="Level" [values]="levels" [label]="t('scanner.newLevel')" formControlName="level" />
+      <div class="field"><label for="reason">{{ t('scanner.reason') }}</label><textarea pTextarea id="reason" rows="3" formControlName="reason" maxlength="500"></textarea>@if (override.controls.reason.touched && override.controls.reason.invalid) { <span class="invalid">{{ t('scanner.reasonHint') }}</span> }</div>
+      <div class="row"><button pButton type="submit" [loading]="saving.loading()">{{ t('common.save') }}</button><button pButton type="button" [text]="true" (click)="editing.set(undefined)">{{ t('common.cancel') }}</button></div>
+    </form>
+  </p-dialog>
+</app-page>

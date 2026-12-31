@@ -1,0 +1,55 @@
+<app-page [heading]="t('dashboard.title')" [subtitle]="t('dashboard.subtitle')">
+  <div actions class="row end">
+    @if (auth.hasAny('ADMIN', 'AUDITOR')) {
+      <div class="check"><p-toggleswitch inputId="everyone" [ngModel]="everyone()" (ngModelChange)="everyone.set($event)" /><label for="everyone">{{ t('dashboard.everyone') }}</label></div>
+    }
+    <app-enum class="period" kind="Period" [values]="['7', '30', '90', '365']" [label]="t('dashboard.period')" [ngModel]="days()" (ngModelChange)="days.set($event)" />
+  </div>
+
+  @if (data.value(); as d) {
+    <dl class="tiles">
+      @for (tile of tiles(); track tile.key) { <div class="card tile"><dt>{{ t('dashboard.' + tile.key) }}</dt><dd>{{ i18n.number(tile.value) }}</dd></div> }
+    </dl>
+    @if (d.totals.analyses === 0) {
+      <div class="card">
+        <app-empty icon="pi-chart-bar" [text]="t(auth.analyst() ? 'dashboard.empty' : 'dashboard.emptyReader')">
+          @if (auth.analyst()) { <a pButton routerLink="/scanner">{{ t('dashboard.start') }}</a> } @else { <a pButton routerLink="/playground">{{ t('playground.title') }}</a> }
+        </app-empty>
+      </div>
+    } @else {
+      <div class="grid-2">
+        <div class="card stack-sm"><span class="muted small">{{ t('dashboard.averageInitial') }}</span>@if (d.totals.averageInitialRisk !== null) { <app-risk [score]="round(d.totals.averageInitialRisk)" /> }</div>
+        <div class="card stack-sm"><span class="muted small">{{ t('dashboard.averageResidual') }}</span>@if (d.totals.averageResidualRisk !== null) { <app-risk [score]="round(d.totals.averageResidualRisk)" /> }</div>
+      </div>
+      <div class="grid-2">
+        <app-chart class="card" kind="line" [heading]="t('dashboard.riskOverTime')" [axis]="t('dashboard.day')" [labels]="dayLabels()" [series]="risk()" [max]="100" />
+        <app-chart class="card" kind="column" [heading]="t('dashboard.findingsOverTime')" [axis]="t('dashboard.day')" [labels]="dayLabels()" [series]="volume()" />
+        <app-chart class="card" [heading]="t('dashboard.byType')" [axis]="t('changes.type')" [labels]="types().labels" [series]="types().series" />
+        <div class="stack">
+          <app-chart class="card" [heading]="t('dashboard.byLevel')" [axis]="t('scanner.level')" [labels]="levels().labels" [series]="levels().series" />
+          @if (d.techniques.length) { <app-chart class="card" [heading]="t('dashboard.techniques')" [axis]="t('changes.technique')" [labels]="techniques().labels" [series]="techniques().series" /> }
+        </div>
+      </div>
+    }
+    @if (d.jobs.length) {
+      <section class="card stack-sm"><h2>{{ t('dashboard.jobs') }}</h2><div class="row">@for (job of d.jobs; track job.key) { <span class="row"><app-tag kind="JobStatus" [value]="job.key" /><strong>{{ i18n.number(job.count) }}</strong></span> }</div></section>
+    }
+    @if (d.recent.length) {
+      <section class="card stack-sm">
+        <h2>{{ t('dashboard.recent') }}</h2>
+        <div class="table-wrap" tabindex="0" role="region" [attr.aria-label]="t('dashboard.recent')">
+          <table class="plain">
+            <thead><tr><th scope="col">{{ t('common.when') }}</th><th scope="col">{{ t('dashboard.source') }}</th><th scope="col">{{ t('scanner.level') }}</th><th scope="col" class="num">{{ t('dashboard.findings') }}</th><th scope="col" class="num">{{ t('dashboard.protected') }}</th><th scope="col">{{ t('risk.initial') }}</th><th scope="col">{{ t('risk.residual') }}</th></tr></thead>
+            <tbody>
+              @for (r of d.recent; track r.id) {
+                <tr><td>{{ i18n.date(r.createdAt) }}</td><td>{{ r.label || t('Source.' + r.source) }}</td><td><app-level [value]="r.level" /></td><td class="num">{{ i18n.number(r.findings) }}</td><td class="num">{{ i18n.number(r.protectedCount) }}</td><td><app-risk [score]="r.initialRisk" /></td><td><app-risk [score]="r.residualRisk" /></td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  } @else if (data.error()) {
+    <div class="card"><app-empty icon="pi-exclamation-triangle" [text]="t('common.loadFailed')" /></div>
+  } @else { <div class="card"><app-loading [rows]="8" /></div> }
+</app-page>

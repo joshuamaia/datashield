@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Registros sintéticos para demonstração -->
+<prontuarios>
+  <registro codigo="R001">
+    <paciente>Paciente Exemplo 01</paciente>
+    <cpf>000.000.501-05</cpf>
+    <nascimento>1956-02-15</nascimento>
+    <telefone>(11) 98888-0001</telefone>
+    <diagnostico>Condição fictícia B</diagnostico>
+    <medicamento>Medicamento Exemplo 1</medicamento>
+    <setor>Ambulatório</setor>
+  </registro>
+  <registro codigo="R002">
+    <paciente>Paciente Exemplo 02</paciente>
+    <cpf>000.000.502-96</cpf>
+    <nascimento>1962-03-15</nascimento>
+    <telefone>(11) 98888-0002</telefone>
+    <diagnostico>Condição fictícia C</diagnostico>
+    <medicamento>Medicamento Exemplo 2</medicamento>
+    <setor>Triagem</setor>
+  </registro>
+  <registro codigo="R003">
+    <paciente>Paciente Exemplo 03</paciente>
+    <cpf>000.000.503-77</cpf>
+    <nascimento>1968-04-15</nascimento>
+    <telefone>(11) 98888-0003</telefone>
+    <diagnostico>Condição fictícia A</diagnostico>
+    <medicamento>Medicamento Exemplo 3</medicamento>
+    <setor>Ambulatório</setor>
+  </registro>
+  <registro codigo="R004">
+    <paciente>Paciente Exemplo 04</paciente>
+    <cpf>000.000.504-58</cpf>
+    <nascimento>1974-05-15</nascimento>
+    <telefone>(11) 98888-0004</telefone>
+    <diagnostico>Condição fictícia B</diagnostico>
+    <medicamento>Medicamento Exemplo 0</medicamento>
+    <setor>Triagem</setor>
+  </registro>
+  <registro codigo="R005">
+    <paciente>Paciente Exemplo 05</paciente>
+    <cpf>000.000.505-39</cpf>
+    <nascimento>1980-06-15</nascimento>
+    <telefone>(11) 98888-0005</telefone>
+    <diagnostico>Condição fictícia C</diagnostico>
+    <medicamento>Medicamento Exemplo 1</medicamento>
+    <setor>Ambulatório</setor>
+  </registro>
+  <registro codigo="R006">
+    <paciente>Paciente Exemplo 06</paciente>
+    <cpf>000.000.506-10</cpf>
+    <nascimento>1986-07-15</nascimento>
+    <telefone>(11) 98888-0006</telefone>
+    <diagnostico>Condição fictícia A</diagnostico>
+    <medicamento>Medicamento Exemplo 2</medicamento>
+    <setor>Triagem</setor>
+  </registro>
+  <registro codigo="R007">
+    <paciente>Paciente Exemplo 07</paciente>
+    <cpf>000.000.507-09</cpf>
+    <nascimento>1992-08-15</nascimento>
+    <telefone>(11) 98888-0007</telefone>
+    <diagnostico>Condição fictícia B</diagnostico>
+    <medicamento>Medicamento Exemplo 3</medicamento>
+    <setor>Ambulatório</setor>
+  </registro>
+  <registro codigo="R008">
+    <paciente>Paciente Exemplo 08</paciente>
+    <cpf>000.000.508-81</cpf>
+    <nascimento>1998-09-15</nascimento>
+    <telefone>(11) 98888-0008</telefone>
+    <diagnostico>Condição fictícia C</diagnostico>
+    <medicamento>Medicamento Exemplo 0</medicamento>
+    <setor>Triagem</setor>
+  </registro>
+</prontuarios>
