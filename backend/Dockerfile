@@ -1,5 +1,5 @@
 # Build context: root of the repository (the samples are packaged with the application).
-FROM maven:3.9.16-eclipse-temurin-25 AS build
+FROM maven:3.10.2-eclipse-temurin-27 AS build
 WORKDIR /src/backend
 COPY backend/pom.xml .
 COPY samples ../samples
