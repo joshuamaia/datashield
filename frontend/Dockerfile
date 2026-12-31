@@ -1,4 +1,4 @@
-FROM node:24.24.0-alpine AS build
+FROM node:26.15.1-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
 RUN --mount=type=secret,id=extra_ca NODE_EXTRA_CA_CERTS=/run/secrets/extra_ca npm ci --no-audit --no-fund
