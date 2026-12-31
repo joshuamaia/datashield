@@ -1,4 +1,4 @@
-FROM node:24.24.0-alpine AS build
+FROM node:26.15.1-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
 RUN --mount=type=secret,id=extra_ca NODE_EXTRA_CA_CERTS=/run/secrets/extra_ca npm ci --no-audit --no-fund
@@ -6,7 +6,7 @@ COPY tsconfig.json tsconfig.build.json nest-cli.json ./
 COPY src ./src
 RUN npm run build && npm prune --omit=dev --no-audit --no-fund
 
-FROM node:24.24.0-alpine
+FROM node:26.15.1-alpine
 # Fixes published after the base image. The layer is cached: build with --no-cache to look for newer ones.
 RUN --mount=type=secret,id=extra_ca if [ -s /run/secrets/extra_ca ]; then export SSL_CERT_FILE=/run/secrets/extra_ca; fi; apk upgrade --no-cache
 # Package managers are not needed at runtime, and every tool left out is one less to patch.
